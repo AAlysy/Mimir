@@ -1,0 +1,58 @@
+services:
+  mimir:
+    image: grafana/mimir:2.12.0
+    container_name: mimir
+    # IMPORTANT: on ne met PAS -target ici pour éviter les doublons avec la conf
+    command: ["-config.file=/etc/mimir/config.yaml"]
+    volumes:
+      - ./mimir/config.yaml:/etc/mimir/config.yaml:ro
+      - mimir_data:/data
+    ports:
+      - "9009:9009"   # API HTTP + endpoint Prometheus-compatible
+    networks:
+      - obsv
+
+
+
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks: [obsv]
+    depends_on: [mimir]
+
+  node_exporter:
+    image: prom/node-exporter:latest
+    container_name: node_exporter
+    pid: "host"
+    networks: [obsv]
+    ports:    
+      - "9100:9100"      # simple: exposé via le réseau de prometheus
+    depends_on: [prometheus]
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources/mimir.yml:/etc/grafana/provisioning/datasources/mimir.yml:ro
+    ports:
+      - "3000:3000"
+    networks: [obsv]
+    depends_on: [mimir]
+
+networks:
+  obsv:
+
+volumes:
+  grafana_data:
+  mimir_data:

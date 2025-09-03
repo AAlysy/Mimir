@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s
+
+remote_write:
+  - url: http://mimir:9009/api/v1/push   # mono-tenant
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['prometheus:9090']
+
+  - job_name: 'mimir'
+    static_configs:
+      - targets: ['mimir:9009']   # Mimir expose /metrics sur 9009
+
+  - job_name: 'node_exporter'
+    static_configs:
+      - targets: ['prometheus:9100']  # adapte si différent chez toi
